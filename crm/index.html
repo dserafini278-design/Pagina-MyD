@@ -850,8 +850,15 @@ async function cargar(silencioso) {
   }
 }
 const ocupado = () => { const a = document.activeElement; return $('dlg').open || guardando || (a && /TEXTAREA|SELECT|INPUT/.test(a.tagName)); };
-setInterval(() => { if (TOKEN && cargado && !document.hidden && !ocupado()) cargar(true); }, 60000);
-document.addEventListener('visibilitychange', () => { if (TOKEN && cargado && !document.hidden && !ocupado()) cargar(true); });
+// ---------- Bloqueo por inactividad: sin usarlo 2 horas, pide el PIN de nuevo ----------
+const LLAVE_USO = 'seraltby-uso', SIN_USO_MS = 2 * 60 * 60 * 1000;
+let ultimoGuardado = 0;
+function marcarUso() { const t = Date.now(); if (t - ultimoGuardado < 30000) return; ultimoGuardado = t; try { localStorage.setItem(LLAVE_USO, String(t)); } catch (_) {} }
+function vencido() { let u = 0; try { u = Number(localStorage.getItem(LLAVE_USO) || 0); } catch (_) {} return TOKEN && (!u || Date.now() - u > SIN_USO_MS); }
+function revisarUso() { if (vencido()) { pedirPin('Pasó un rato sin usarlo. Poné el PIN de nuevo.'); return false; } return true; }
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, marcarUso, {passive: true, capture: true}));
+setInterval(() => { if (TOKEN && !document.hidden && !revisarUso()) return; if (TOKEN && cargado && !document.hidden && !ocupado()) cargar(true); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.hidden || !TOKEN || !revisarUso()) return; if (cargado && !ocupado()) cargar(true); });
 $('recargar').onclick = () => cargar();
 
 // ---------- Ingreso ----------
@@ -875,12 +882,12 @@ $('yoBtn').onclick = elegirQuien;
 $('pin').onsubmit = async ev => {
   ev.preventDefault();
   const b = $('pinBtn'); b.disabled = true; b.textContent = 'Entrando…'; $('pinErr').textContent = '';
-  try { TOKEN = await api('entrar', {pin: $('pinIn').value}); try { localStorage.setItem(LLAVE, TOKEN); } catch (_) {} abrir(); }
+  try { TOKEN = await api('entrar', {pin: $('pinIn').value}); try { localStorage.setItem(LLAVE, TOKEN); } catch (_) {} ultimoGuardado = 0; marcarUso(); abrir(); }
   catch (e) { $('pinErr').textContent = e.message; $('pinIn').select(); }
   b.disabled = false; b.textContent = 'Entrar';
 };
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
-if (TOKEN) abrir(); else pedirPin();
+if (TOKEN && revisarUso()) { marcarUso(); abrir(); } else if (!TOKEN) pedirPin();
 </script>
 </body>
 </html>
