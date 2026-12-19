@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>Preguntas para empezar | Seraltby</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@88..125,400..900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#000;--ink:#f2f2ef;--dim:#9a9a96;--line:#2a2a2a;--blue:#4d7cff;--sans:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font:17px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+  .wrap{min-height:100%;max-width:640px;margin:0 auto;padding:22px 22px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+  header{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--dim)}
+  .marca{font-weight:800;font-stretch:125%;color:var(--ink);letter-spacing:.02em}
+  .barra{height:3px;background:var(--line);border-radius:3px;margin:16px 0 0;overflow:hidden}
+  .barra i{display:block;height:100%;width:0;background:var(--blue);transition:width .35s ease}
+  main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:40px 0 28px}
+  .bloque{color:var(--blue);font-size:15px;margin-bottom:12px}
+  h1{font-size:clamp(26px,6.4vw,36px);line-height:1.18;font-weight:700;font-stretch:105%;letter-spacing:-.01em}
+  .ayuda{color:var(--dim);margin-top:12px;font-size:16px}
+  textarea,input{width:100%;margin-top:26px;background:#0d0d0d;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font:inherit;resize:none;outline:none;transition:border-color .2s}
+  textarea{min-height:130px}
+  textarea:focus,input:focus{border-color:var(--blue)}
+  .intro p{color:#cfcfcb;margin-top:16px}
+  .acciones{display:flex;gap:12px;align-items:center}
+  button{font:inherit;border:0;border-radius:10px;cursor:pointer;transition:opacity .2s,transform .1s}
+  button:active{transform:scale(.98)}
+  .sig{flex:1;background:var(--blue);color:#fff;font-weight:600;padding:15px 20px}
+  .sig:disabled{opacity:.5;cursor:default}
+  .atras{background:transparent;color:var(--dim);padding:15px 8px}
+  .atras[hidden]{display:none}
+  .saltar{display:block;margin:14px auto 0;background:none;color:var(--dim);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:6px}
+  .saltar[hidden]{display:none}
+  .guardado{font-size:13px;color:var(--dim);text-align:center;margin-top:12px;min-height:18px}
+  .fade{animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.fade{animation:none}.barra i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="marca">SERALTBY</span><span id="paso"></span></header>
+  <div class="barra"><i id="avance"></i></div>
+  <main id="pantalla"></main>
+  <div>
+    <div class="acciones">
+      <button class="atras" id="atras" hidden>Atrás</button>
+      <button class="sig" id="sig">Empezar</button>
+    </div>
+    <button class="saltar" id="saltar" hidden>No sé, sigo con la próxima</button>
+    <div class="guardado" id="guardado"></div>
+  </div>
+</div>
+
+<script>
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwCwnYkNngmhDsdpn0WVdP-V-nDXCrdAeaNOD04gN-DsxWUUXUMweQXmGs9A7onJnKx/exec';
+const CLIENTE = 'Acacia Asesores de Seguros';
+const LLAVE = 'seraltby-preguntas-acacia';
+
+// [bloque, pregunta, ayuda, corta]
+const P = [
+  ['Tu trabajo','¿Qué seguro es el que más vendés? ¿Y cuál te gustaría vender más?',''],
+  ['Tu trabajo','¿Cómo es la persona que más te compra?','Edad, a qué se dedica, de qué zona.'],
+  ['Tu trabajo','¿Por qué alguien te elige a vos y no contrata por internet o directo con la compañía?',''],
+  ['Tu trabajo','Cuando un cliente te recomienda, ¿qué le dice de vos a la otra persona?','Si te acordás de frases que te hayan dicho, mejor.'],
+
+  ['Números','¿Cuántos clientes tenés hoy con un seguro activo?','Un número aproximado está bien.',1],
+  ['Números','¿Cuántos clientes nuevos te entran por mes hoy?','Aproximado.',1],
+  ['Números','¿Cuántos clientes nuevos por mes te gustaría sumar?','',1],
+  ['Números','¿Cuánto facturás por mes, más o menos?','Esto queda entre nosotros. Nos sirve para medir si el contenido te está dando resultado.',1],
+  ['Números','¿Cuánto paga por mes de cuota un cliente promedio?','',1],
+  ['Números','¿Cuánto ganás vos por cada cliente?','Tu comisión, por mes o por año, como te quede más fácil.',1],
+  ['Números','¿Qué seguro es el que más ganancia te deja?','',1],
+  ['Números','De cada 10 clientes, ¿cuántos renuevan al año siguiente?','',1],
+  ['Números','¿Cuántos clientes nuevos por mes podrías atender bien sin desbordarte?','',1],
+
+  ['Cómo vendés','Cuando alguien te escribe por un seguro, ¿qué pasa después? Contame el paso a paso.',''],
+  ['Cómo vendés','De cada 10 personas que te consultan, ¿cuántas terminan contratando?','',1],
+  ['Cómo vendés','¿Cuánto tarda alguien desde que te pregunta hasta que contrata?','Días, semanas...',1],
+  ['Cómo vendés','Los que al final no contratan, ¿qué te dicen?','Por ejemplo: "está caro", "lo pienso", "ya tengo uno".'],
+  ['Cómo vendés','¿En qué horarios respondés WhatsApp?','',1],
+  ['Cómo vendés','¿Atendés solo en Posadas o también en otras ciudades?','',1],
+  ['Cómo vendés','¿Quiénes son tus competidores en la zona? ¿Qué hacen bien o mal?',''],
+  ['Cómo vendés','¿Las compañías te dan promociones o descuentos que puedas ofrecer?',''],
+
+  ['Lo que te preguntan','Si alguien choca, ¿qué es lo que no sabe hacer en ese momento?',''],
+  ['Lo que te preguntan','¿En qué meses del año te consultan más?','Vacaciones, época de granizo, fin de año...'],
+
+  ['Pagar la cuota','¿Los pasos para pagar la cuota son iguales en todas las compañías o cambian?',''],
+  ['Pagar la cuota','¿En qué paso se traba más la gente cuando quiere pagar?',''],
+  ['Pagar la cuota','¿Podés mostrar el logo y la app de las compañías en tus videos? ¿Hay algo que no puedas decir?','Si no sabés, lo averiguamos.'],
+
+  ['Sobre vos','¿Cuántos años hace que vendés seguros?','',1],
+  ['Sobre vos','¿Tenés algún logro que te guste contar?','Cantidad de clientes, un premio, un caso difícil que resolviste.'],
+  ['Sobre vos','¿Qué es lo que más te gusta de tu trabajo? ¿Y lo que menos?',''],
+  ['Sobre vos','¿Qué consejo le das siempre a tu familia o amigos sobre seguros?',''],
+  ['Sobre vos','¿Qué cuentas mirás en Instagram o TikTok?','De cualquier tema, no hace falta que sean de seguros.'],
+
+  ['Para grabar','¿Cuánto tiempo por semana podés dedicarle a grabar?','',1],
+  ['Para grabar','¿Dónde grabarías?','Oficina, casa, auto...',1],
+  ['Para grabar','¿Hay algo que no quieras mostrar o decir en los videos?','Precios, humor, tu familia, lo que sea.'],
+  ['Para grabar','¿Tenés clientes contentos que podrían grabar unos segundos contando su experiencia?',''],
+
+  ['Tu marca','¿Tenés logo y colores de la marca?','Si tenés los archivos, mandámelos por WhatsApp.'],
+  ['Tu marca','¿Tenés fotos o videos tuyos, de la oficina o con clientes?','Lo mismo: mandalos por WhatsApp cuando puedas.'],
+  ['Tu marca','¿Qué otras redes tenés?','Facebook, TikTok, Google Maps...',1],
+  ['Tu marca','¿Tenés reseñas en Google?','',1],
+  ['Tu marca','¿Alguien más tiene que aprobar los videos antes de publicarlos? ¿En cuánto tiempo podés revisarlos?',''],
+
+  ['Para cerrar','¿Hay algo más que quieras que sepamos?','Lo que sea, aunque te parezca un detalle.']
+];
+
+const $ = id => document.getElementById(id);
+let s = JSON.parse(localStorage.getItem(LLAVE) || 'null') || {i:-1, r:{}, enviado:false};
+const guardar = () => localStorage.setItem(LLAVE, JSON.stringify(s));
+const N = P.length;
+
+function pintar(){
+  const scr = $('pantalla'); scr.className='fade'; void scr.offsetWidth;
+  $('atras').hidden = s.i < 0 || s.i >= N;
+  $('saltar').hidden = !(s.i >= 0 && s.i < N);
+  $('avance').style.width = (Math.max(0, Math.min(s.i, N)) / N * 100) + '%';
+  $('paso').textContent = s.i >= 0 && s.i < N ? (s.i + 1) + ' de ' + N : '';
+  $('guardado').textContent = '';
+
+  if (s.enviado){ fin(); return; }
+  if (s.i < 0){
+    const vuelve = Object.keys(s.r).length > 0;
+    scr.innerHTML = '<div class="intro"><h1>Hola Valeria</h1>' +
+      '<p>Estas preguntas nos ayudan a conocer bien tu negocio para que los videos funcionen desde el primero.</p>' +
+      '<p>Son ' + N + ', una por pantalla. Te lleva unos 15 minutos y lo que escribís se guarda solo: si tenés que dejar, cuando vuelvas a abrir el link seguís donde quedaste.</p>' +
+      '<p>Si alguna no la sabés, la podés saltear.</p></div>';
+    $('sig').textContent = vuelve ? 'Seguir donde quedé' : 'Empezar';
+    $('sig').disabled = false;
+    return;
+  }
+  if (s.i >= N){
+    const sin = P.filter((_, k) => !(s.r[k] || '').trim()).length;
+    scr.innerHTML = '<div class="intro"><h1>¡Listo, terminaste!</h1>' +
+      '<p>' + (sin ? 'Te quedaron ' + sin + ' sin responder. Podés volver atrás o enviarlo así, no pasa nada.' : 'Respondiste todas. Gracias por el tiempo.') + '</p>' +
+      '<p>Cuando toques Enviar, nos llegan tus respuestas.</p></div>';
+    $('atras').hidden = false;
+    $('sig').textContent = 'Enviar'; $('sig').disabled = false;
+    return;
+  }
+  const [b, q, ayuda, corta] = P[s.i];
+  scr.innerHTML = '<div class="bloque">' + b + '</div><h1>' + q + '</h1>' +
+    (ayuda ? '<p class="ayuda">' + ayuda + '</p>' : '') +
+    (corta ? '<input id="resp" autocomplete="off">' : '<textarea id="resp" placeholder="Escribí acá"></textarea>');
+  const r = $('resp'); r.value = s.r[s.i] || '';
+  r.oninput = () => { s.r[s.i] = r.value; guardar(); $('guardado').textContent = 'Guardado'; };
+  if (corta) r.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); avanzar(); } };
+  $('sig').textContent = s.i === N - 1 ? 'Terminar' : 'Siguiente';
+  $('sig').disabled = false;
+  if (matchMedia('(min-width:700px)').matches) r.focus();
+}
+
+function fin(){
+  $('pantalla').innerHTML = '<div class="intro"><h1>¡Gracias, Valeria!</h1><p>Ya nos llegaron tus respuestas. Con esto arrancamos a preparar tus primeros videos y te escribimos por WhatsApp.</p></div>';
+  $('avance').style.width = '100%';
+  $('atras').hidden = true; $('saltar').hidden = true; $('paso').textContent = '';
+  $('sig').hidden = true;
+}
+
+function avanzar(){ s.i++; guardar(); pintar(); scrollTo(0, 0); }
+
+async function enviar(){
+  const btn = $('sig'); btn.disabled = true; btn.textContent = 'Enviando...';
+  const data = {
+    tipo: 'onboarding', cliente: CLIENTE,
+    respuestas: P.map(([b, q], k) => ({bloque: b, pregunta: q, respuesta: (s.r[k] || '').trim()}))
+  };
+  try {
+    await fetch(ENDPOINT, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data)});
+    s.enviado = true; guardar(); fin();
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Enviar';
+    $('guardado').textContent = 'No se pudo enviar. Revisá la conexión y probá de nuevo; tus respuestas siguen guardadas.';
+  }
+}
+
+$('sig').onclick = () => s.i >= N ? enviar() : avanzar();
+$('atras').onclick = () => { s.i = Math.max(-1, s.i - 1); guardar(); pintar(); };
+$('saltar').onclick = avanzar;
+pintar();
+</script>
+</body>
+</html>
