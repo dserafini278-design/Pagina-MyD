@@ -117,6 +117,24 @@ nav .n{position:absolute;top:8px;left:calc(50% + 6px);background:var(--ac);color
 .dia{font-size:13px;color:var(--mut);margin:18px 0 8px}
 .dia:first-child{margin-top:0}
 
+/* Calendario de llamadas */
+.cal .cab{margin-bottom:8px}
+.cal .mes{white-space:nowrap;font-size:16px;font-weight:700;text-transform:capitalize;flex:1;text-align:center}
+.cal .btn.chico{min-width:42px;min-height:44px;padding:6px 8px}
+.cal .sem,.cal .rej{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .sem span{text-align:center;font-size:12px;color:var(--mut);padding:4px 0;text-transform:capitalize}
+.cal .rej button{position:relative;min-height:46px;padding:4px 0 2px;background:none;border:1px solid transparent;border-radius:10px;color:var(--tx);cursor:pointer;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.cal .rej button.vac{visibility:hidden;pointer-events:none}
+.cal .rej button.hoy{border-color:var(--ac);font-weight:700}
+.cal .rej button.sel{background:var(--sel);border-color:var(--ac)}
+.cal .rej button .pt{display:inline-flex;align-items:center;justify-content:center;gap:2px;height:8px;font-size:10px;font-style:normal;font-weight:700;color:var(--ac2)}
+.cal .rej button .pt::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.cal .rej button .pt.pas{color:var(--mut)}
+.cal .rej button .pt.pas::before{background:var(--dim)}
+.cal .lista h3{font-size:14px;color:var(--mut);font-weight:600;margin:16px 0 4px}
+.cal .fila .t b .h{display:inline;color:var(--ac2);margin-right:8px;font-variant-numeric:tabular-nums}
+.cal .fila .t b .h.pas{color:var(--mut)}
+
 input,select,textarea{font-size:16px;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;width:100%}
 select{cursor:pointer}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac)}
@@ -232,6 +250,7 @@ const ESTADOS_WEB = ['Nueva', 'Contactada', 'Llamada agendada', 'Cliente', 'Desc
 const RUBROS = ['Abogado/a', 'Psicólogo/a', 'Nutricionista', 'Médico/a', 'Odontólogo/a', 'Contador/a', 'Arquitecto/a', 'Kinesiólogo/a', 'Coach', 'Inmobiliaria', 'Comercio'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const DIAS_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const VISTAS = [
   ['hoy', 'Hoy', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'],
   ['prospectos', 'Prospectos', '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.7 2.5 3 5.2"/>'],
@@ -245,7 +264,7 @@ let D = {Prospectos: [], Llamadas: [], Ventas: [], Metas: [], postulaciones: []}
 let cargado = false;
 let vista = (location.hash.slice(1) || 'hoy');
 if (!VISTAS.some(v => v[0] === vista)) vista = 'hoy';
-const F = {quien: 'mio', etapa: 'Activos', buscar: '', mes: '', webEstado: 'Nueva'};
+const F = {quien: 'mio', etapa: 'Activos', buscar: '', mes: '', webEstado: 'Nueva', calDia: '', calMes: ''};
 const LLAVE = 'seraltby-panel', LLAVE_YO = 'seraltby-yo';
 let TOKEN = '', YO = '';
 try { TOKEN = localStorage.getItem(LLAVE) || ''; YO = localStorage.getItem(LLAVE_YO) || ''; } catch (_) {}
@@ -549,9 +568,63 @@ function llamadaDe(p) {
   return l ? 'Llamada ' + relativo(l.Fecha) + ' ' + hora(l.Fecha) : 'Llamada sin fecha';
 }
 
+function calendario(ls) {
+  const act = ls.filter(l => l.Resultado !== 'Cancelada');
+  const h = hoy();
+  const porDia = {};
+  act.forEach(l => { (porDia[l.Fecha.slice(0, 10)] = porDia[l.Fecha.slice(0, 10)] || []).push(l); });
+  if (!F.calDia) {
+    const prox = Object.keys(porDia).filter(d => d >= h).sort()[0];
+    F.calDia = porDia[h] ? h : (prox || h);
+    F.calMes = mesDe(F.calDia);
+  }
+  const m = F.calMes || mesDe(F.calDia);
+  const [a, n] = m.split('-').map(Number);
+  const c = el('section', 'caja cal');
+  const cab = el('div', 'cab');
+  const mover = k => { const d = new Date(a, n - 1 + k, 1); F.calMes = d.getFullYear() + '-' + pad(d.getMonth() + 1); pintar(); };
+  const ant = el('button', 'btn chico', '‹'); ant.type = 'button'; ant.setAttribute('aria-label', 'Mes anterior'); ant.onclick = () => mover(-1);
+  const sig = el('button', 'btn chico', '›'); sig.type = 'button'; sig.setAttribute('aria-label', 'Mes siguiente'); sig.onclick = () => mover(1);
+  const bh = el('button', 'btn chico', 'Hoy'); bh.type = 'button'; bh.onclick = () => { F.calDia = h; F.calMes = mesDe(h); pintar(); };
+  cab.append(ant, el('div', 'mes', MESES[n - 1] + ' ' + a), sig, bh);
+  c.append(cab);
+  const sem = el('div', 'sem'); ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].forEach(x => sem.append(el('span', null, x))); c.append(sem);
+  const rej = el('div', 'rej');
+  const vacios = (new Date(a, n - 1, 1).getDay() + 6) % 7;
+  for (let i = 0; i < vacios; i++) { const b = el('button', 'vac'); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); rej.append(b); }
+  const total = new Date(a, n, 0).getDate();
+  for (let d = 1; d <= total; d++) {
+    const f = m + '-' + pad(d), ll = porDia[f] || [];
+    const b = el('button', (f === h ? 'hoy ' : '') + (f === F.calDia ? 'sel' : ''), String(d)); b.type = 'button';
+    if (ll.length) {
+      const pend = ll.some(x => x.Resultado === 'Pendiente');
+      const pt = el('i', 'pt' + (pend ? '' : ' pas'), ll.length > 1 ? String(ll.length) : ''); b.append(pt);
+      b.setAttribute('aria-label', d + ' de ' + MESES[n - 1] + ', ' + ll.length + (ll.length > 1 ? ' llamadas' : ' llamada'));
+    } else { const pt = el('i', 'pt'); pt.style.visibility = 'hidden'; b.append(pt); }
+    b.onclick = () => { F.calDia = f; pintar(); };
+    rej.append(b);
+  }
+  c.append(rej);
+  const lista = el('div', 'lista');
+  const dd = new Date(F.calDia + 'T12:00');
+  lista.append(el('h3', null, DIAS_LARGO[dd.getDay()] + ' ' + dd.getDate() + ' de ' + MESES[dd.getMonth()]));
+  const delDia = (porDia[F.calDia] || []).slice().sort((x, y) => x.Fecha.localeCompare(y.Fecha));
+  if (!delDia.length) lista.append(el('p', 'vacio', 'Sin llamadas'));
+  delDia.forEach(l => {
+    const pas = l.Resultado !== 'Pendiente';
+    const f = filaTarea('', [l.Tipo, l.Resultado].filter(Boolean).join(', '), l.Resultado === 'Hecha' ? 'okc' : '', () => fLlamada(l));
+    const b = f.row.querySelector('b');
+    b.append(el('span', 'h' + (pas ? ' pas' : ''), hora(l.Fecha) || '--:--'), document.createTextNode(l.Nombre || nombreP(prospecto(l.Prospecto)) || 'Sin nombre'));
+    lista.append(f.row);
+  });
+  c.append(lista);
+  return c;
+}
+
 function vLlamadas(v) {
   const herr = el('div', 'herr'); herr.append(segQuien()); v.append(herr);
   const ls = D.Llamadas.filter(esMio).filter(l => l.Fecha);
+  v.append(calendario(ls));
   const h = hoy();
   const prox = ls.filter(l => l.Resultado === 'Pendiente').sort((a, b) => a.Fecha.localeCompare(b.Fecha));
   const pas = ls.filter(l => l.Resultado !== 'Pendiente').sort((a, b) => b.Fecha.localeCompare(a.Fecha)).slice(0, 40);
