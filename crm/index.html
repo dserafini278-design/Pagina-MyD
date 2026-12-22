@@ -223,7 +223,7 @@ async function api(a, extra) {
 const PERSONAS = ['Dante', 'Marcos'];
 const ETAPAS = ['Mensaje enviado', 'Respondió', 'Video enviado', 'Llamada agendada', 'En prueba', 'Cliente', 'Perdido'];
 const ACTIVAS = ETAPAS.slice(0, 5);
-const ORIGENES = ['Instagram en frío', 'LinkedIn', 'Conocido', 'Referido', 'Página web', 'Otro'];
+const ORIGENES = ['Instagram en frío', 'LinkedIn', 'Conocido', 'Referido', 'Página web', 'Agenda', 'Otro'];
 const TIPOS = ['Descubrimiento', 'Cierre', 'Seguimiento', 'Con cliente'];
 const RESULTADOS = ['Pendiente', 'Hecha', 'No se presentó', 'Reprogramada', 'Cancelada'];
 const CONCEPTOS = ['Prueba Seraltby', 'Plan Arranque', 'Plan Impulso', 'Plan Crecimiento', 'Pago mensual', 'Otro'];
@@ -333,7 +333,7 @@ function yaEscribi(p) {
 function numeros(m) {
   const P = D.Prospectos, L = D.Llamadas, V = D.Ventas;
   const porPersona = lista => PERSONAS.map(n => n + ' ' + lista.filter(r => r.Responsable === n).length).join(', ');
-  const msj = P.filter(p => mesDe(p.Alta) === m && p.Origen !== 'Página web');
+  const msj = P.filter(p => mesDe(p.Alta) === m && !['Página web', 'Agenda'].includes(p.Origen));
   const resp = P.filter(p => mesDe(p['Respondió']) === m);
   const ll = L.filter(l => mesDe(l.Fecha) === m && !['Cancelada', 'Reprogramada'].includes(l.Resultado));
   const vm = V.filter(v => mesDe(v.Fecha) === m);
@@ -397,7 +397,7 @@ function vHoy(v) {
   cab.append(sel);
   c.append(cab);
   const kp = el('div', 'kpis');
-  const tasa = N.msj.length ? Math.round(N.resp.filter(p => p.Origen !== 'Página web').length / N.msj.length * 100) : 0;
+  const tasa = N.msj.length ? Math.round(N.resp.filter(p => !['Página web', 'Agenda'].includes(p.Origen)).length / N.msj.length * 100) : 0;
   [
     [N.msj.length, M.Mensajes, 'mensajes enviados', N.porPersona(N.msj)],
     [N.resp.length, M.Respuestas, 'respondieron', N.msj.length ? tasa + ' % de respuesta' : ''],
